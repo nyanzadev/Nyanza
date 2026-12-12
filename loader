@@ -1,1 +1,33 @@
-loadstring(game:HttpGet("https://api.jnkie.com/api/v1/luascripts/public/20050f3ecde09f5f17a7aec1e341eae6af0ff3952edae0f3755d896aea464c2c/download"))()
+local BUILDS = {
+    [4987856151] = "https://api.jnkie.com/api/v1/luascripts/public/20050f3ecde09f5f17a7aec1e341eae6af0ff3952edae0f3755d896aea464c2c/download"
+}
+
+if not game:IsLoaded() then game.Loaded:Wait() end
+
+if getgenv().__NY_LOADER_BUSY then return end
+getgenv().__NY_LOADER_BUSY = true
+
+local url = BUILDS[game.GameId]
+if not url then
+    getgenv().__NY_LOADER_BUSY = nil
+    warn(("[Nyanza] no build configured for GameId %s -- aborting."):format(tostring(game.GameId)))
+    return
+end
+
+getgenv().NYANZA_URL = url
+
+local ok
+for _ = 1, 40 do
+    local okGet, src = pcall(function() return game:HttpGet(url) end)
+    if okGet and type(src) == "string" and #src > 1000 then
+        local fn, err = loadstring(src)
+        if fn then task.spawn(fn); ok = true; break end
+        warn(("[Nyanza] compile error: %s"):format(tostring(err)))
+    end
+    task.wait(0.5)
+end
+
+if not ok then
+    getgenv().__NY_LOADER_BUSY = nil
+    warn("[Nyanza] failed to fetch build after retries.")
+end
